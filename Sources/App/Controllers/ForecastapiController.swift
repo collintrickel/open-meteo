@@ -1265,11 +1265,17 @@ enum MultiDomains: String, RawRepresentableString, CaseIterable, Sendable {
         case .ncep_rrfs_seamless:
             // Readers are ordered from lowest to highest priority.
             // 15 minutely data is always added because it has 1-hourly update intervals
+            // IIG patch (PATCH-NOTES.md, iig.4): RRFS hourly and 15-minute are mixed before derivation, as HRRR's are
+            // (`hrrrDerivationGroup`), so a 15-minute "no cloud" (`CloudHeight.noValue`) is never filled from the hourly
+            // domain. Every 15-minute field is also an hourly one (`NcepRrfsSurfaceVariable`), so all of them read as before.
             let domains: [DomainReaderMapping.Source] = [
                 .domain(GfsDomain.gfs05_ens, Gefs05Variable.self),
                 .domain(GfsDomain.gfs025, Gfs025Variable.self),
-                .domain(NcepRrfsDomain.ncep_rrfs_conus, NcepRrfsVariable.self),
-                .domain(NcepRrfsDomain.ncep_rrfs_conus_15min, NcepRrfs15MinVariable.self)
+                .mixedBeforeDerivation(SameVariableReaderGroup(
+                    domains: [NcepRrfsDomain.ncep_rrfs_conus, .ncep_rrfs_conus_15min],
+                    variableType: NcepRrfsVariable.self,
+                    derivationDomain: .ncep_rrfs_conus
+                ))
             ]
             return .multipleWithPrecipitationProbability(domains, precipitationProb: NcepRrfsDomain.ncep_rrfs_conus_ensemble)
         case .ecmwf_ifs04:

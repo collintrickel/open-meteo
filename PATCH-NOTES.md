@@ -94,9 +94,13 @@ base (1,345 HRRR f00, 151 RRFS f01); stored as they come.
 (as before), an older stale height or an RRFS top of 0 stays until then. HRRR's hourly runs replace hours 0-18 within
 the hour, the 48 h tail its hours within 6 h; RRFS within its own run length.
 
-**Not changed:** `ncep_rrfs_seamless` mixes RRFS 15-minute and hourly data *after* deriving each, so a 15-minute
-`null` there can still take the hourly RRFS value of the nearer hour (a model height, never a blend). Is It Good?
-asks `ncep_rrfs_conus`. Other models' cloud heights (DMI, ICON, MeteoSwiss) are untouched.
+**`ncep_rrfs_seamless` (iig.4).** Up to iig.3 it mixed RRFS 15-minute and hourly data *after* deriving each, so a
+15-minute `null` (no cloud) took the hourly RRFS value of the nearer hour. From iig.4 the two RRFS domains are one
+`SameVariableReaderGroup` mixed *before* derivation (`ForecastapiController.swift`, as HRRR's `hrrrDerivationGroup`):
+"no value" survives the mix and the deriver turns it into `null`. Every RRFS 15-minute field is also an hourly field
+(`NcepRrfs15MinVariable` is a subset of `NcepRrfsSurfaceVariable`), so the group reads them all with the hourly type.
+GEFS and GFS 0.25° stay lower-priority sources mixed after derivation, as before. Is It Good? asks `ncep_rrfs_conus`.
+Other models' cloud heights (DMI, ICON, MeteoSwiss) are untouched.
 
 ## Convert lock and forecast-hour tail (`download-gfs`)
 
